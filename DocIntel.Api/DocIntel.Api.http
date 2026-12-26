@@ -1,18 +1,33 @@
 @DocIntel.Api_HostAddress = http://localhost:5151
+@GoogleIdToken = <paste-google-id-token-here>
 
-### Health: full readiness report (MongoDB, Ollama, vector store)
+### Health: full readiness report (MongoDB, Ollama, vector store) [Public]
 GET {{DocIntel.Api_HostAddress}}/health
 Accept: application/json
 
 ###
 
-### Health: liveness only (no dependency checks)
+### Health: liveness only (no dependency checks) [Public]
 GET {{DocIntel.Api_HostAddress}}/health/live
 
 ###
 
-### Ingest a plain-text document
+### Auth: public Google Sign-In configuration [Public]
+GET {{DocIntel.Api_HostAddress}}/api/auth/config
+Accept: application/json
+
+###
+
+### Auth: verify token & get current Google user profile [Protected]
+GET {{DocIntel.Api_HostAddress}}/api/auth/me
+Authorization: Bearer {{GoogleIdToken}}
+Accept: application/json
+
+###
+
+### Ingest a plain-text document [Protected]
 POST {{DocIntel.Api_HostAddress}}/api/ingest
+Authorization: Bearer {{GoogleIdToken}}
 Content-Type: multipart/form-data; boundary=boundary
 
 --boundary
@@ -24,14 +39,16 @@ Content-Type: text/plain
 
 ###
 
-### List ingested documents in MongoDB
+### List ingested documents for the authenticated user [Protected]
 GET {{DocIntel.Api_HostAddress}}/api/documents
+Authorization: Bearer {{GoogleIdToken}}
 Accept: application/json
 
 ###
 
-### Ask a question
+### Ask a question across the authenticated user's documents [Protected]
 POST {{DocIntel.Api_HostAddress}}/api/ask
+Authorization: Bearer {{GoogleIdToken}}
 Content-Type: application/json
 
 {

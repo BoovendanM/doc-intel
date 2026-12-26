@@ -10,6 +10,10 @@ public class TextChunkRecord
     [VectorStoreKey]
     public string Id { get; set; } = Guid.NewGuid().ToString();
 
+    /// <summary>Google subject identifier (<c>sub</c>) of the user who owns this chunk.</summary>
+    [VectorStoreData(IsIndexed = true)]
+    public string UserId { get; set; } = string.Empty;
+
     /// <summary>Links the chunk back to its MongoDB <see cref="DocumentMetadata"/> record.</summary>
     [VectorStoreData(IsIndexed = true)]
     public string DocumentId { get; set; } = string.Empty;

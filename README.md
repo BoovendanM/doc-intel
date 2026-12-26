@@ -326,11 +326,49 @@ Retrieves metadata of all processed documents.
 ]
 ```
 
-### 4. Health Readiness Probe
+### 4. Auth Configuration (Public)
+Returns the Google OAuth 2.0 Web Client ID so the static UI can initialize Google Identity Services without build-time secrets.
+
+- **URL**: `/api/auth/config`
+- **Method**: `GET`
+- **Auth**: Public (`AllowAnonymous`)
+
+**Success Response (200 OK):**
+```json
+{
+  "provider": "google",
+  "configured": true,
+  "clientId": "1234567890-xxxx.apps.googleusercontent.com",
+  "requireVerifiedEmail": true,
+  "restrictedAccess": false
+}
+```
+
+### 5. Current Authenticated User
+Validates the Google ID token and returns the authenticated user's profile.
+
+- **URL**: `/api/auth/me`
+- **Method**: `GET`
+- **Header**: `Authorization: Bearer <google-id-token>`
+
+**Success Response (200 OK):**
+```json
+{
+  "userId": "10769150350006150715113082367",
+  "email": "alice@example.com",
+  "emailVerified": true,
+  "name": "Alice Smith",
+  "picture": "https://lh3.googleusercontent.com/...",
+  "hostedDomain": "example.com"
+}
+```
+
+### 6. Health Readiness Probe
 Performs active connection and readiness checks on all dependencies.
 
 - **URL**: `/health`
 - **Method**: `GET`
+- **Auth**: Public (`AllowAnonymous`)
 
 **Success Response (200 OK):**
 ```json
@@ -346,12 +384,15 @@ Performs active connection and readiness checks on all dependencies.
 }
 ```
 
-### 5. Health Liveness Probe
+### 7. Health Liveness Probe
 Lightweight endpoint confirming API process vitality.
 
 - **URL**: `/health/live`
 - **Method**: `GET`
+- **Auth**: Public (`AllowAnonymous`)
 - **Response**: `200 OK` `{"status": "Healthy"}`
+
+> **Note:** All document endpoints (`POST /api/ingest`, `GET /api/documents`, `POST /api/ask`) require `Authorization: Bearer <google-id-token>` and strictly isolate documents and vector search results to the authenticated Google user (`sub`).
 
 ---
 
@@ -359,6 +400,9 @@ Lightweight endpoint confirming API process vitality.
 
 ### Prerequisites
 - [Docker](https://www.docker.com/) & Docker Compose
+- A **Google OAuth 2.0 Web Client ID** from [Google Cloud Console](https://console.cloud.google.com/apis/credentials) (no Client Secret required):
+  1. Create an **OAuth 2.0 Client ID** of type **Web application**.
+  2. Add your UI origin(s) under **Authorized JavaScript origins** (e.g., `http://localhost:3000` for Docker Compose, or your local dev origin).
 - (Optional for local development) [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - (Optional for GPU) NVIDIA GPU Drivers & [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
 
@@ -375,10 +419,12 @@ docker exec -it doc-intel-ollama-1 ollama pull llama3.1
 docker exec -it doc-intel-ollama-1 ollama pull nomic-embed-text
 ```
 
-### 2. Run with Docker Compose
-Start the complete stack with a single command:
+### 2. Configure Google Authentication & Run with Docker Compose
+Copy `.env.example` to `.env` and set your Google OAuth 2.0 Web Client ID:
 
 ```bash
+cp .env.example .env
+# Edit .env and set GOOGLE_CLIENT_ID=<your-client-id>.apps.googleusercontent.com
 docker compose up --build -d
 ```
 
@@ -409,10 +455,10 @@ If you prefer running the backend in Visual Studio or via `dotnet run` while run
    docker compose up mongodb chromadb ollama -d
    ```
 
-2. Run the .NET API:
+2. Configure your Google Client ID (environment variable or `appsettings.Development.json`) and run the .NET API:
    ```bash
    cd DocIntel.Api
-   dotnet run --launch-profile http
+   Authentication__Google__ClientId="<your-client-id>.apps.googleusercontent.com" dotnet run --launch-profile http
    ```
    The API will listen on `http://localhost:5151`.
 
@@ -426,39 +472,43 @@ Several helper scripts and HTTP files are included for rapid testing:
 Run the automated end-to-end integration script:
 ```powershell
 cd DocIntel.Api
-.\test-api.ps1
+.\test-api.ps1 -BearerToken "<google-id-token>"
 ```
 This script tests:
-1. Liveness and readiness endpoints.
-2. File ingestion of [`sample.txt`](file:///c:/local/boom/src/doc-intel/DocIntel.Api/sample.txt).
-3. Validation errors (invalid extension, empty file).
-4. Question answering with grounded answers and citations.
-5. Out-of-domain questions verifying `"I don't know"` fallback.
+1. Liveness and readiness endpoints (public).
+2. Public `/api/auth/config` and unauthenticated `401` rejection on `/api/auth/me`.
+3. Authenticated profile check (`/api/auth/me`), file ingestion of `sample.txt`, and `/api/documents`.
+4. Validation errors (invalid extension, empty file).
+5. Question answering with grounded answers and citations.
+6. Out-of-domain questions verifying `"I don't know"` fallback.
 
 ### Curl Quick-Start
 From PowerShell or Bash:
 ```powershell
-# Health check
+# Health check (public)
 curl.exe http://localhost:5151/health
 
-# Ingest sample policy
-curl.exe -X POST http://localhost:5151/api/ingest -F "file=@sample.txt;type=text/plain"
+# Check authenticated profile
+curl.exe -H "Authorization: Bearer $TOKEN" http://localhost:5151/api/auth/me
 
-# List documents
-curl.exe http://localhost:5151/api/documents
+# Ingest sample policy
+curl.exe -X POST http://localhost:5151/api/ingest -H "Authorization: Bearer $TOKEN" -F "file=@sample.txt;type=text/plain"
+
+# List current user's documents
+curl.exe -H "Authorization: Bearer $TOKEN" http://localhost:5151/api/documents
 
 # Ask a question
-'{"question":"What are the core hours for remote employees?"}' | curl.exe -X POST http://localhost:5151/api/ask -H "Content-Type: application/json" --data-binary "@-"
+'{"question":"What are the core hours for remote employees?"}' | curl.exe -X POST http://localhost:5151/api/ask -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" --data-binary "@-"
 ```
 
 ### Visual Studio / VS Code HTTP Client
-Open [`DocIntel.Api/DocIntel.Api.http`](file:///c:/local/boom/src/doc-intel/DocIntel.Api/DocIntel.Api.http) to execute requests directly inside your IDE.
+Open `DocIntel.Api/DocIntel.Api.http` to execute requests directly inside your IDE.
 
 ---
 
 ## Configuration Settings
 
-Settings can be customized via [`appsettings.json`](file:///c:/local/boom/src/doc-intel/DocIntel.Api/appsettings.json) or overridden with environment variables:
+Settings can be customized via `DocIntel.Api/appsettings.json` or overridden with environment variables:
 
 | Setting | Environment Variable | Default Value | Description |
 | :--- | :--- | :--- | :--- |
@@ -470,13 +520,19 @@ Settings can be customized via [`appsettings.json`](file:///c:/local/boom/src/do
 | `Chroma:Endpoint` | `Chroma__Endpoint` | `http://localhost:8000` | ChromaDB REST endpoint |
 | `Ingestion:UploadFolder` | `Ingestion__UploadFolder` | `uploads` | Directory on disk to store raw files |
 | `Ingestion:MaxFileSizeBytes`| `Ingestion__MaxFileSizeBytes`| `10485760` (10 MB) | Maximum permitted file upload size |
+| `Authentication:Google:ClientId` | `Authentication__Google__ClientId` | `""` | Google OAuth 2.0 Web Client ID (required to validate Google ID tokens) |
+| `Authentication:Google:AllowedDomains` | `Authentication__Google__AllowedDomains__0` | `[]` | Optional allowlist of Google Workspace hosted domains or verified email domains (empty allows any Google account) |
+| `Authentication:Google:AllowedEmails` | `Authentication__Google__AllowedEmails__0` | `[]` | Optional allowlist of specific Google account emails |
+| `Authentication:Google:RequireVerifiedEmail` | `Authentication__Google__RequireVerifiedEmail` | `true` | Require `email_verified: true` on the Google ID token |
 
 ---
 
 ## Security & Reliability
 
+- **Google OIDC JWT Bearer Authentication**: Both UI and direct API clients authenticate with Google Identity Services ID tokens validated against Google's OIDC JWKS (`https://accounts.google.com`), verifying issuer, audience (`ClientId`), signature, expiration, and optional domain/email allowlists.
+- **Per-User Document Isolation**: Every uploaded document and vector chunk is tagged with the user's immutable Google subject ID (`sub`). `GET /api/documents` filters MongoDB by `UserId`, and `POST /api/ask` filters ChromaDB vector search with `where: { "userId": { "$eq": "<sub>" } }` plus server-side defense-in-depth verification.
 - **Path Traversal Protection**: Client-provided filenames are never written directly to the file system. Each file is stored with a cryptographically secure GUID (`{Guid.NewGuid():N}{extension}`) while the original human-readable filename is safely retained in database metadata.
 - **Format Whitelisting**: Strict extension verification prevents executable or unsupported binary uploads.
 - **Rollback Guarantee**: Ingestion operates under an all-or-nothing guarantee. In the event of embedding generation timeout or DB write failure, newly created vector records and uploaded disk files are cleaned up immediately.
 - **Non-Root Execution**: Backend container runs under the unprivileged non-root `$APP_UID` user with pre-provisioned file share permissions.
-- **Container Isolation**: Front-facing web traffic enters through the hardened Nginx reverse proxy.
+- **Container Isolation**: Front-facing web traffic enters through the hardened Nginx reverse proxy configured with `Cross-Origin-Opener-Policy: same-origin-allow-popups` for Google Sign-In.

@@ -1,0 +1,6 @@
+# Local environment overrides (never commit real credentials)
+.env
+
+# .NET build artifacts
+**/bin/
+**/obj/

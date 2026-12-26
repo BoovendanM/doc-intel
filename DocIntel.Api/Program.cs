@@ -2,10 +2,12 @@
 #pragma warning disable SKEXP0050 // TextChunker is experimental
 
 using System.ClientModel;
+using System.Security.Claims;
 using System.Text;
 using DocIntel.Api;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.AI;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.VectorData;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
@@ -36,6 +38,9 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod();
     });
 });
+
+// Google OIDC ID Token Bearer Authentication & Access Policy
+builder.Services.AddGoogleAuthentication(builder.Configuration);
 
 var ollamaSection = builder.Configuration.GetSection("Ollama");
 var ollamaEndpoint = new Uri(ollamaSection["Endpoint"] ?? "http://localhost:11434/v1");
@@ -88,14 +93,24 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+var startupGoogleAuth = app.Services.GetRequiredService<IOptions<GoogleAuthOptions>>().Value;
+if (!startupGoogleAuth.IsConfigured)
+{
+    app.Logger.LogWarning(
+        "Google authentication ClientId is not configured (Authentication:Google:ClientId). " +
+        "Protected /api/* endpoints will reject requests until a Google OAuth 2.0 Web Client ID is configured.");
+}
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseCors();
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
 #region health
 
@@ -104,14 +119,40 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready"),
     ResponseWriter = HealthCheckResponseWriter.WriteJson
-});
+}).AllowAnonymous();
 
 // Liveness: the process is up and serving requests. Runs no dependency checks.
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false,
     ResponseWriter = HealthCheckResponseWriter.WriteJson
-});
+}).AllowAnonymous();
+
+#endregion
+
+
+#region auth
+
+// Public endpoint so the UI can dynamically discover the Google OAuth Web Client ID without build-time embedding.
+app.MapGet("/api/auth/config", (IOptionsMonitor<GoogleAuthOptions> optionsMonitor) =>
+{
+    var opts = optionsMonitor.CurrentValue;
+    return Results.Ok(new
+    {
+        Provider = "google",
+        Configured = opts.IsConfigured,
+        ClientId = opts.IsConfigured ? opts.ClientId.Trim() : string.Empty,
+        opts.RequireVerifiedEmail,
+        RestrictedAccess = opts.HasAccessRestrictions
+    });
+}).AllowAnonymous();
+
+// Protected endpoint returning the verified Google user profile from the Bearer ID token.
+app.MapGet("/api/auth/me", (ClaimsPrincipal principal) =>
+{
+    var user = principal.GetRequiredAuthenticatedUser();
+    return Results.Ok(user);
+}).RequireAuthorization(GoogleAuthDefaults.PolicyName);
 
 #endregion
 
@@ -120,6 +161,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions
 
 app.MapPost("/api/ingest", async (
     IFormFile file,
+    ClaimsPrincipal principal,
     IConfiguration config,
     VectorStore vectorStore,
     IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
@@ -127,6 +169,8 @@ app.MapPost("/api/ingest", async (
     ILogger<Program> logger,
     CancellationToken ct) =>
 {
+    var user = principal.GetRequiredAuthenticatedUser();
+
     // 0. Validate input
     var maxFileSize = config.GetValue<long?>("Ingestion:MaxFileSizeBytes") ?? 10 * 1024 * 1024;
     if (file is null || file.Length == 0)
@@ -181,6 +225,7 @@ app.MapPost("/api/ingest", async (
 
             var records = batch.Select((text, i) => new TextChunkRecord
             {
+                UserId = user.UserId,
                 DocumentId = documentId,
                 FileName = originalFileName,
                 ChunkIndex = chunkIndex + i,
@@ -201,6 +246,9 @@ app.MapPost("/api/ingest", async (
         await documents.InsertOneAsync(new DocumentMetadata
         {
             Id = documentId,
+            UserId = user.UserId,
+            UploadedByEmail = user.Email,
+            UploadedByName = user.Name,
             FileName = originalFileName,
             FilePath = filePath,
             ChunkCount = paragraphs.Count
@@ -224,33 +272,41 @@ app.MapPost("/api/ingest", async (
         throw;
     }
 })
-.DisableAntiforgery(); // Required for IFormFile in Minimal APIs without a frontend yet
+.RequireAuthorization(GoogleAuthDefaults.PolicyName)
+.DisableAntiforgery(); // Uses Bearer JWT auth (not cookie auth), so antiforgery tokens are not applicable.
 
 
 app.MapGet("/api/documents", async (
+    ClaimsPrincipal principal,
     IMongoClient mongoClient,
     IConfiguration config,
     CancellationToken ct) =>
 {
+    var user = principal.GetRequiredAuthenticatedUser();
+
     var documents = mongoClient
         .GetDatabase(config["MongoDb:DatabaseName"] ?? "DocIntel")
         .GetCollection<DocumentMetadata>(MetadataCollectionName);
 
-    var list = await documents.Find(_ => true)
+    var list = await documents.Find(d => d.UserId == user.UserId)
         .SortByDescending(d => d.UploadedAt)
         .ToListAsync(ct);
 
     return Results.Ok(list);
-});
+})
+.RequireAuthorization(GoogleAuthDefaults.PolicyName);
 
 
 app.MapPost("/api/ask", async (
     AskRequest request,
+    ClaimsPrincipal principal,
     VectorStore vectorStore,
     IEmbeddingGenerator<string, Embedding<float>> embeddingGenerator,
     IChatCompletionService chatService,
     CancellationToken ct) =>
 {
+    var user = principal.GetRequiredAuthenticatedUser();
+
     if (string.IsNullOrWhiteSpace(request.Question))
         return Results.BadRequest(new { Message = "A question is required." });
 
@@ -261,12 +317,22 @@ app.MapPost("/api/ask", async (
     // 1. Embed the User's Query
     var queryEmbedding = await embeddingGenerator.GenerateVectorAsync(request.Question, cancellationToken: ct);
 
-    // 2. Search the Vector Store for the most relevant chunks
+    // 2. Search the Vector Store scoped strictly to the authenticated user's chunks
+    var userId = user.UserId;
+    var searchOptions = new Microsoft.Extensions.VectorData.VectorSearchOptions<TextChunkRecord>
+    {
+        Filter = record => record.UserId == userId
+    };
+
     // 3. Extract Text from Search Results
     var contextText = new StringBuilder();
     var sources = new List<SourceReference>();
-    await foreach (var result in collection.SearchAsync(queryEmbedding, SearchTop, cancellationToken: ct))
+    await foreach (var result in collection.SearchAsync(queryEmbedding, SearchTop, searchOptions, cancellationToken: ct))
     {
+        // Defense-in-depth: never include chunks that do not belong to the authenticated user.
+        if (!string.Equals(result.Record.UserId, userId, StringComparison.Ordinal))
+            continue;
+
         contextText
             .AppendLine($"[Source: {result.Record.FileName}, chunk {result.Record.ChunkIndex}]")
             .AppendLine(result.Record.Text)
@@ -288,7 +354,8 @@ app.MapPost("/api/ask", async (
     var response = await chatService.GetChatMessageContentAsync(chatHistory, cancellationToken: ct);
 
     return Results.Ok(new AskResponse(response.Content ?? string.Empty, sources));
-});
+})
+.RequireAuthorization(GoogleAuthDefaults.PolicyName);
 
 #endregion
 
@@ -299,3 +366,5 @@ record AskRequest(string Question);
 record SourceReference(string DocumentId, string FileName, int ChunkIndex, double? Score);
 
 record AskResponse(string Answer, IReadOnlyList<SourceReference> Sources);
+
+public partial class Program;

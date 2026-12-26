@@ -43,6 +43,9 @@ services:
       - Ollama__Endpoint=http://ollama:11434/v1
       - Chroma__Endpoint=http://chromadb:8000
       - Ingestion__UploadFolder=/app/uploads
+      - Authentication__Google__ClientId=${GOOGLE_CLIENT_ID:-}
+      - Authentication__Google__AllowedDomains__0=${GOOGLE_ALLOWED_DOMAIN:-}
+      - Authentication__Google__AllowedEmails__0=${GOOGLE_ALLOWED_EMAIL:-}
     volumes:
       - DocIntel_FileShare:/app/uploads
     depends_on:

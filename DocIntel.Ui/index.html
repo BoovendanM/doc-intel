@@ -7,6 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer onload="window.__gsiLoaded = true; window.onGsiScriptLoad && window.onGsiScriptLoad();"></script>
   <style>
     :root {
       --bg-base: #0b0f17;
@@ -679,6 +680,157 @@
     .hidden {
       display: none !important;
     }
+
+    /* Google Authentication UI */
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 9999px;
+      padding: 0.25rem 0.35rem 0.25rem 0.35rem;
+    }
+
+    .user-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--border-medium);
+      background-color: var(--bg-surface-elevated);
+    }
+
+    .user-avatar-fallback {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .user-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+      max-width: 170px;
+      padding-right: 0.2rem;
+    }
+
+    .user-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-email {
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tab-lock-icon {
+      font-size: 0.72rem;
+      opacity: 0.75;
+    }
+
+    .auth-gate-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+    }
+
+    .auth-gate-card {
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      padding: 2.25rem 2rem;
+    }
+
+    .auth-gate-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 1.15rem;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(139, 92, 246, 0.2) 100%);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-primary);
+    }
+
+    .gsi-btn-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 48px;
+      margin: 1.5rem 0 1rem;
+    }
+
+    .auth-alert {
+      text-align: left;
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      font-size: 0.825rem;
+      margin-top: 1rem;
+      line-height: 1.5;
+    }
+
+    .auth-alert-error {
+      background: var(--status-error-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .auth-alert-warning {
+      background: var(--status-warning-bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .auth-alert code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: #fff;
+    }
+
+    .console-auth-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.55rem 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .console-auth-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      cursor: pointer;
+      color: var(--text-main);
+      font-weight: 500;
+    }
   </style>
 </head>
 <body>
@@ -696,26 +848,28 @@
 
       <!-- Navigation Tabs -->
       <nav class="nav-tabs">
-        <button class="tab-btn active" onclick="switchTab('dashboard')">
+        <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">
           <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5v-3z"/></svg>
           System Health
         </button>
-        <button class="tab-btn" onclick="switchTab('ingest')">
+        <button class="tab-btn" data-tab="ingest" onclick="switchTab('ingest')">
           <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V10.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/></svg>
           Ingest Document
+          <span class="tab-lock-icon" data-protected-lock title="Requires Google Sign-In">&#128274;</span>
         </button>
-        <button class="tab-btn" onclick="switchTab('ask')">
+        <button class="tab-btn" data-tab="ask" onclick="switchTab('ask')">
           <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M2.678 11.894a1 1 0 0 1 .287.804 10.97 10.97 0 0 1-.398 2c-.088.337.209.64.53.53a15.82 15.82 0 0 0 3.256-1.57.5.5 0 0 1 .306-.104c.328 0 .65.025.967.075 3.398.537 6.38-1.59 6.38-4.633 0-2.887-2.73-5.226-6.22-5.226-3.489 0-6.22 2.339-6.22 5.226 0 1.25.507 2.404 1.365 3.328z"/></svg>
           Ask &amp; Search (RAG)
+          <span class="tab-lock-icon" data-protected-lock title="Requires Google Sign-In">&#128274;</span>
         </button>
-        <button class="tab-btn" onclick="switchTab('api')">
+        <button class="tab-btn" data-tab="api" onclick="switchTab('api')">
           <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/><path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708z"/></svg>
           API Console
         </button>
       </nav>
     </div>
 
-    <!-- API Configuration Controls -->
+    <!-- API Configuration & Auth Controls -->
     <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
       <div class="connection-panel">
         <label for="apiBaseUrl">API:</label>
@@ -727,10 +881,61 @@
         <span class="status-dot"></span>
         <span id="connectionStatusText">Checking</span>
       </div>
+
+      <!-- Auth Header Widget -->
+      <button class="btn btn-primary btn-sm" id="headerSignInBtn" onclick="openAuthGate()">
+        Sign in with Google
+      </button>
+
+      <div id="headerUserChip" class="user-chip hidden">
+        <img id="headerUserAvatar" class="user-avatar hidden" alt="User avatar" referrerpolicy="no-referrer">
+        <span id="headerUserInitials" class="user-avatar-fallback">U</span>
+        <div class="user-meta">
+          <span class="user-name" id="headerUserName">User</span>
+          <span class="user-email" id="headerUserEmail">user@example.com</span>
+        </div>
+        <button class="btn btn-secondary btn-sm" style="border-radius: 9999px;" onclick="signOut()" title="Sign out of DocIntel">Sign out</button>
+      </div>
     </div>
   </header>
 
   <main>
+
+    <!-- AUTHENTICATION GATE (shown for protected tabs when signed out) -->
+    <section id="auth-gate" class="auth-gate-wrapper hidden">
+      <div class="card auth-gate-card">
+        <div class="auth-gate-icon">
+          <svg width="26" height="26" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/>
+          </svg>
+        </div>
+        <h1 style="font-size: 1.35rem; font-weight: 700; margin-bottom: 0.45rem;">Sign in with Google</h1>
+        <p id="authGateSubtitle" style="color: var(--text-muted); font-size: 0.875rem;">
+          Authenticate with your Google account to access your private document workspace.
+        </p>
+
+        <div id="authGateSpinner" class="hidden" style="display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin-top: 1.25rem; color: var(--text-muted); font-size: 0.85rem;">
+          <span class="spinner"></span>
+          <span>Verifying Google ID token with DocIntel API...</span>
+        </div>
+
+        <div id="googleSignInButton" class="gsi-btn-wrapper"></div>
+
+        <div id="authGateError" class="auth-alert auth-alert-error hidden"></div>
+
+        <div id="authGateSetupNotice" class="auth-alert auth-alert-warning hidden">
+          <div style="font-weight: 600; margin-bottom: 0.35rem;">Google Authentication Not Configured</div>
+          <div>
+            The backend API does not have a Google OAuth 2.0 Web Client ID configured yet.
+            Set <code>Authentication__Google__ClientId</code> (or <code>GOOGLE_CLIENT_ID</code> in <code>.env</code> for Docker Compose) and refresh this page.
+          </div>
+        </div>
+
+        <p style="font-size: 0.75rem; color: var(--text-dim); margin-top: 1rem;">
+          Documents and vector search results are isolated per Google account.
+        </p>
+      </div>
+    </section>
 
     <!-- SECTION 1: SYSTEM HEALTH & READINESS -->
     <section id="tab-dashboard" class="tab-content">
@@ -1024,6 +1229,15 @@
                 <button class="btn btn-secondary btn-sm" onclick="selectEndpoint('getLive')">
                   <span class="method-badge badge-get">GET</span> /health/live
                 </button>
+                <button class="btn btn-secondary btn-sm" onclick="selectEndpoint('getAuthConfig')">
+                  <span class="method-badge badge-get">GET</span> /api/auth/config
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="selectEndpoint('getAuthMe')">
+                  <span class="method-badge badge-get">GET</span> /api/auth/me
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="selectEndpoint('getDocuments')">
+                  <span class="method-badge badge-get">GET</span> /api/documents
+                </button>
                 <button class="btn btn-secondary btn-sm" onclick="selectEndpoint('postIngest')">
                   <span class="method-badge badge-post">POST</span> /api/ingest
                 </button>
@@ -1031,6 +1245,14 @@
                   <span class="method-badge badge-post">POST</span> /api/ask
                 </button>
               </div>
+            </div>
+
+            <div class="console-auth-bar">
+              <label class="console-auth-toggle">
+                <input type="checkbox" id="consoleAttachToken" checked>
+                <span>Attach Google Bearer Token</span>
+              </label>
+              <span id="consoleAuthStatus" class="status-badge status-offline">Unauthenticated</span>
             </div>
 
             <div style="display: flex; gap: 0.5rem; align-items: center;">
@@ -1084,6 +1306,9 @@
 
   <script>
     // State
+    const AUTH_TOKEN_STORAGE_KEY = 'docintel_google_id_token';
+    const PROTECTED_TABS = new Set(['ingest', 'ask']);
+
     const getDefaultApiUrl = () => {
       const saved = localStorage.getItem('docintel_api_url');
       if (saved) return saved;
@@ -1095,10 +1320,20 @@
 
     const state = {
       apiBaseUrl: getDefaultApiUrl(),
+      activeTab: 'dashboard',
       selectedFile: null,
       fileTextContent: '',
-      history: JSON.parse(localStorage.getItem('docintel_history') || '[]'),
-      ingestedDocs: JSON.parse(localStorage.getItem('docintel_ingested') || '[]')
+      history: [],
+      ingestedDocs: [],
+      auth: {
+        config: null,
+        idToken: sessionStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || null,
+        user: null,
+        tokenExp: null,
+        error: null,
+        expiryTimerId: null,
+        verifying: false
+      }
     };
 
     // DOM References
@@ -1108,9 +1343,9 @@
     // Init
     apiBaseInput.value = state.apiBaseUrl;
     updateOpenApiLink();
+    renderAuthUi();
     renderIngestedHistory();
     renderQueryHistory();
-    loadPersistedDocuments();
 
     apiBaseInput.addEventListener('change', () => {
       let val = apiBaseInput.value.trim().replace(/\/+$/, '');
@@ -1119,12 +1354,375 @@
       localStorage.setItem('docintel_api_url', val);
       updateOpenApiLink();
       checkAllHealth();
-      loadPersistedDocuments();
+      initializeAuth();
     });
 
-    async function loadPersistedDocuments() {
+    // =========================================================================
+    // Google Identity Services & Bearer Auth
+    // =========================================================================
+    function decodeJwtPayload(token) {
       try {
-        const res = await fetch(`${state.apiBaseUrl}/api/documents`);
+        const parts = token.split('.');
+        if (parts.length !== 3) return null;
+        const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+        const binary = atob(padded);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch {
+        return null;
+      }
+    }
+
+    function isTokenExpired(token) {
+      const payload = decodeJwtPayload(token);
+      if (!payload || typeof payload.exp !== 'number') return true;
+      return Date.now() >= payload.exp * 1000;
+    }
+
+    function getUserStorageKey(prefix) {
+      const uid = state.auth.user?.userId;
+      return uid ? `${prefix}_${uid}` : null;
+    }
+
+    function loadUserLocalCaches() {
+      const historyKey = getUserStorageKey('docintel_history');
+      const docsKey = getUserStorageKey('docintel_ingested');
+      state.history = historyKey ? JSON.parse(localStorage.getItem(historyKey) || '[]') : [];
+      state.ingestedDocs = docsKey ? JSON.parse(localStorage.getItem(docsKey) || '[]') : [];
+      renderQueryHistory();
+      renderIngestedHistory();
+    }
+
+    function persistUserLocalCaches() {
+      const historyKey = getUserStorageKey('docintel_history');
+      const docsKey = getUserStorageKey('docintel_ingested');
+      if (historyKey) localStorage.setItem(historyKey, JSON.stringify(state.history));
+      if (docsKey) localStorage.setItem(docsKey, JSON.stringify(state.ingestedDocs));
+    }
+
+    window.onGsiScriptLoad = () => {
+      renderGoogleSignInButton();
+    };
+
+    async function initializeAuth() {
+      await fetchAuthConfig();
+      renderGoogleSignInButton();
+
+      if (state.auth.idToken) {
+        if (isTokenExpired(state.auth.idToken)) {
+          clearAuthSession({ silent: true });
+        } else {
+          await verifyAndActivateSession(state.auth.idToken, { interactive: false });
+        }
+      } else {
+        renderAuthUi();
+      }
+    }
+
+    async function fetchAuthConfig() {
+      try {
+        const res = await fetch(`${state.apiBaseUrl}/api/auth/config`, { cache: 'no-cache' });
+        if (res.ok) {
+          state.auth.config = await res.json();
+        } else {
+          state.auth.config = null;
+        }
+      } catch {
+        state.auth.config = null;
+      }
+      renderAuthUi();
+    }
+
+    function renderGoogleSignInButton() {
+      const container = document.getElementById('googleSignInButton');
+      const setupNotice = document.getElementById('authGateSetupNotice');
+      if (!container) return;
+
+      const cfg = state.auth.config;
+      if (cfg && !cfg.configured) {
+        container.innerHTML = '';
+        if (setupNotice) setupNotice.classList.remove('hidden');
+        return;
+      }
+
+      if (setupNotice) setupNotice.classList.add('hidden');
+
+      if (!cfg || !cfg.clientId) {
+        container.innerHTML = '<div style="font-size: 0.82rem; color: var(--text-dim);">Waiting for API auth configuration (/api/auth/config)...</div>';
+        return;
+      }
+
+      if (!window.google || !window.google.accounts || !window.google.accounts.id) {
+        container.innerHTML = '<div style="font-size: 0.82rem; color: var(--text-dim);">Loading Google Sign-In...</div>';
+        return;
+      }
+
+      window.google.accounts.id.initialize({
+        client_id: cfg.clientId,
+        callback: handleGoogleCredentialResponse,
+        auto_select: false,
+        cancel_on_tap_outside: true
+      });
+
+      container.innerHTML = '';
+      window.google.accounts.id.renderButton(container, {
+        type: 'standard',
+        theme: 'filled_black',
+        size: 'large',
+        text: 'signin_with',
+        shape: 'pill',
+        logo_alignment: 'left',
+        width: 280
+      });
+    }
+
+    function handleGoogleCredentialResponse(response) {
+      if (!response || !response.credential) {
+        state.auth.error = 'Google Sign-In did not return a credential token.';
+        renderAuthUi();
+        return;
+      }
+      verifyAndActivateSession(response.credential, { interactive: true });
+    }
+
+    async function verifyAndActivateSession(idToken, { interactive = false } = {}) {
+      state.auth.verifying = true;
+      state.auth.error = null;
+      renderAuthUi();
+
+      try {
+        const res = await fetch(`${state.apiBaseUrl}/api/auth/me`, {
+          headers: { Authorization: `Bearer ${idToken}` },
+          cache: 'no-cache'
+        });
+
+        let payload = null;
+        try {
+          payload = await res.json();
+        } catch {
+          payload = null;
+        }
+
+        if (!res.ok) {
+          const message = payload?.message || `Authentication failed (HTTP ${res.status}).`;
+          sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+          state.auth.idToken = null;
+          state.auth.user = null;
+          state.auth.tokenExp = null;
+          state.auth.error = interactive || res.status === 403 ? message : null;
+
+          if (interactive || res.status === 403) {
+            showToast(message, 'error');
+          }
+          return;
+        }
+
+        const decoded = decodeJwtPayload(idToken);
+        state.auth.idToken = idToken;
+        state.auth.user = payload;
+        state.auth.tokenExp = decoded?.exp || null;
+        state.auth.error = null;
+        sessionStorage.setItem(AUTH_TOKEN_STORAGE_KEY, idToken);
+
+        scheduleTokenExpiryCheck(state.auth.tokenExp);
+        loadUserLocalCaches();
+
+        if (interactive) {
+          showToast(`Signed in as ${payload.name || payload.email}`, 'success');
+        }
+
+        await loadPersistedDocuments();
+      } catch (err) {
+        state.auth.user = null;
+        if (interactive) {
+          state.auth.error = `Unable to verify token with API: ${err.message}`;
+          showToast(state.auth.error, 'error');
+        }
+      } finally {
+        state.auth.verifying = false;
+        renderAuthUi();
+        applyActiveTabVisibility();
+      }
+    }
+
+    function scheduleTokenExpiryCheck(expSeconds) {
+      if (state.auth.expiryTimerId) {
+        clearTimeout(state.auth.expiryTimerId);
+        state.auth.expiryTimerId = null;
+      }
+      if (!expSeconds) return;
+
+      const msUntilExpiry = expSeconds * 1000 - Date.now();
+      if (msUntilExpiry <= 0) {
+        clearAuthSession({ silent: true });
+        showToast('Your Google session has expired. Please sign in again.', 'info');
+        return;
+      }
+
+      // Cap setTimeout delay to avoid 32-bit overflow
+      const delay = Math.min(msUntilExpiry + 1000, 2147483647);
+      state.auth.expiryTimerId = setTimeout(() => {
+        clearAuthSession({ silent: true });
+        showToast('Your Google session has expired. Please sign in again.', 'info');
+      }, delay);
+    }
+
+    function signOut() {
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.disableAutoSelect();
+      }
+      clearAuthSession({ silent: false });
+    }
+
+    function clearAuthSession({ silent = false } = {}) {
+      if (state.auth.expiryTimerId) {
+        clearTimeout(state.auth.expiryTimerId);
+        state.auth.expiryTimerId = null;
+      }
+
+      sessionStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+      state.auth.idToken = null;
+      state.auth.user = null;
+      state.auth.tokenExp = null;
+      state.auth.error = null;
+
+      // Clear in-memory user-scoped data so another user never sees stale records on screen
+      state.history = [];
+      state.ingestedDocs = [];
+      clearSelectedFile();
+
+      const ingestResultCard = document.getElementById('ingestResultCard');
+      const ingestResultEmpty = document.getElementById('ingestResultEmpty');
+      if (ingestResultCard) ingestResultCard.classList.add('hidden');
+      if (ingestResultEmpty) ingestResultEmpty.classList.remove('hidden');
+
+      const answerSection = document.getElementById('answerSection');
+      if (answerSection) answerSection.classList.add('hidden');
+
+      renderIngestedHistory();
+      renderQueryHistory();
+      renderAuthUi();
+      applyActiveTabVisibility();
+      renderGoogleSignInButton();
+
+      if (!silent) {
+        showToast('Signed out of DocIntel.', 'info');
+      }
+    }
+
+    function openAuthGate() {
+      switchTab(PROTECTED_TABS.has(state.activeTab) ? state.activeTab : 'ingest');
+    }
+
+    function getUserInitials(user) {
+      const source = (user?.name || user?.email || 'U').trim();
+      const parts = source.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      }
+      return source.slice(0, 2).toUpperCase();
+    }
+
+    function renderAuthUi() {
+      const signInBtn = document.getElementById('headerSignInBtn');
+      const userChip = document.getElementById('headerUserChip');
+      const avatarImg = document.getElementById('headerUserAvatar');
+      const initialsEl = document.getElementById('headerUserInitials');
+      const nameEl = document.getElementById('headerUserName');
+      const emailEl = document.getElementById('headerUserEmail');
+      const lockIcons = document.querySelectorAll('[data-protected-lock]');
+      const gateSpinner = document.getElementById('authGateSpinner');
+      const gateError = document.getElementById('authGateError');
+      const consoleAuthStatus = document.getElementById('consoleAuthStatus');
+
+      const user = state.auth.user;
+
+      if (user) {
+        signInBtn.classList.add('hidden');
+        userChip.classList.remove('hidden');
+        nameEl.innerText = user.name || user.email;
+        emailEl.innerText = user.email || '';
+        initialsEl.innerText = getUserInitials(user);
+
+        if (user.picture) {
+          avatarImg.src = user.picture;
+          avatarImg.onload = () => {
+            avatarImg.classList.remove('hidden');
+            initialsEl.classList.add('hidden');
+          };
+          avatarImg.onerror = () => {
+            avatarImg.classList.add('hidden');
+            initialsEl.classList.remove('hidden');
+          };
+        } else {
+          avatarImg.classList.add('hidden');
+          initialsEl.classList.remove('hidden');
+        }
+
+        lockIcons.forEach(el => el.classList.add('hidden'));
+
+        if (consoleAuthStatus) {
+          consoleAuthStatus.className = 'status-badge status-online';
+          consoleAuthStatus.innerText = `Bearer: ${user.email}`;
+        }
+      } else {
+        signInBtn.classList.remove('hidden');
+        userChip.classList.add('hidden');
+        lockIcons.forEach(el => el.classList.remove('hidden'));
+
+        if (consoleAuthStatus) {
+          consoleAuthStatus.className = 'status-badge status-offline';
+          consoleAuthStatus.innerText = 'Unauthenticated';
+        }
+      }
+
+      if (gateSpinner) {
+        gateSpinner.classList.toggle('hidden', !state.auth.verifying);
+        gateSpinner.style.display = state.auth.verifying ? 'flex' : 'none';
+      }
+
+      if (gateError) {
+        if (state.auth.error) {
+          gateError.innerText = state.auth.error;
+          gateError.classList.remove('hidden');
+        } else {
+          gateError.classList.add('hidden');
+        }
+      }
+    }
+
+    async function authFetch(url, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (state.auth.idToken) {
+        headers.set('Authorization', `Bearer ${state.auth.idToken}`);
+      }
+
+      const res = await fetch(url, { ...options, headers });
+
+      if (res.status === 401) {
+        let message = 'Session expired or unauthorized. Please sign in with Google.';
+        try {
+          const clone = res.clone();
+          const data = await clone.json();
+          if (data?.message) message = data.message;
+        } catch {
+          // ignore non-JSON 401 bodies
+        }
+        clearAuthSession({ silent: true });
+        state.auth.error = message;
+        renderAuthUi();
+        showToast(message, 'error');
+      }
+
+      return res;
+    }
+
+    async function loadPersistedDocuments() {
+      if (!state.auth.user || !state.auth.idToken) return;
+
+      try {
+        const res = await authFetch(`${state.apiBaseUrl}/api/documents`);
         if (res.ok) {
           const docs = await res.json();
           if (Array.isArray(docs)) {
@@ -1134,12 +1732,12 @@
               chunkCount: d.chunkCount || d.ChunkCount,
               timestamp: d.uploadedAt ? new Date(d.uploadedAt).toLocaleString() : ''
             }));
-            localStorage.setItem('docintel_ingested', JSON.stringify(state.ingestedDocs));
+            persistUserLocalCaches();
             renderIngestedHistory();
           }
         }
-      } catch (e) {
-        // Fallback to local storage if API is still starting up
+      } catch {
+        // Fallback to per-user cached list if API is temporarily unreachable
       }
     }
 
@@ -1149,27 +1747,45 @@
       }
     }
 
-    // Tab Switching
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    // Tab Switching & Auth Gating
+    function applyActiveTabVisibility() {
+      const tabId = state.activeTab;
+      const authGate = document.getElementById('auth-gate');
+      const gateSubtitle = document.getElementById('authGateSubtitle');
+
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tabId);
+      });
       document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
 
-      const activeBtn = Array.from(document.querySelectorAll('.tab-btn')).find(b => 
-        b.getAttribute('onclick').includes(tabId)
-      );
-      if (activeBtn) activeBtn.classList.add('active');
+      if (PROTECTED_TABS.has(tabId) && !state.auth.user) {
+        if (gateSubtitle) {
+          gateSubtitle.innerText = tabId === 'ingest'
+            ? 'Sign in with your Google account to upload and vectorize your private documents.'
+            : 'Sign in with your Google account to search and ask questions across your private documents.';
+        }
+        if (authGate) authGate.classList.remove('hidden');
+        renderGoogleSignInButton();
+        return;
+      }
 
+      if (authGate) authGate.classList.add('hidden');
       const target = document.getElementById(`tab-${tabId}`);
       if (target) target.classList.remove('hidden');
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      applyActiveTabVisibility();
 
       if (tabId === 'dashboard') {
         fetchHealthEndpoints();
-      } else if (tabId === 'ingest') {
+      } else if (tabId === 'ingest' && state.auth.user) {
         loadPersistedDocuments();
       }
     }
 
-    // Health Checks
+    // Health Checks (Public endpoints)
     async function checkAllHealth() {
       const connBadge = document.getElementById('connectionStatus');
       const connText = document.getElementById('connectionStatusText');
@@ -1223,8 +1839,8 @@
         const ollama = data.checks?.ollama;
         if (ollama) {
           const models = ollama.data?.requiredModels ? ollama.data.requiredModels.join(', ') : 'llama3.1, nomic-embed-text';
-          const missing = ollama.data?.missingModels && ollama.data.missingModels.length > 0 
-            ? `Missing: ${ollama.data.missingModels.join(', ')}` 
+          const missing = ollama.data?.missingModels && ollama.data.missingModels.length > 0
+            ? `Missing: ${ollama.data.missingModels.join(', ')}`
             : ollama.description;
           updateMetricCard('ollama', ollama.status, models, missing);
         } else {
@@ -1341,15 +1957,19 @@
     function clearSelectedFile() {
       state.selectedFile = null;
       state.fileTextContent = '';
-      fileInput.value = '';
-      previewContainer.classList.add('hidden');
-      contentSnippetContainer.classList.add('hidden');
-      dropzone.classList.remove('hidden');
-      btnUpload.disabled = true;
+      if (fileInput) fileInput.value = '';
+      if (previewContainer) previewContainer.classList.add('hidden');
+      if (contentSnippetContainer) contentSnippetContainer.classList.add('hidden');
+      if (dropzone) dropzone.classList.remove('hidden');
+      if (btnUpload) btnUpload.disabled = true;
     }
 
     async function uploadDocument() {
       if (!state.selectedFile) return;
+      if (!state.auth.user || !state.auth.idToken) {
+        openAuthGate();
+        return;
+      }
 
       const spinner = document.getElementById('uploadSpinner');
       const btnText = document.getElementById('uploadBtnText');
@@ -1361,12 +1981,12 @@
       formData.append('file', state.selectedFile);
 
       try {
-        const res = await fetch(`${state.apiBaseUrl}/api/ingest`, {
+        const res = await authFetch(`${state.apiBaseUrl}/api/ingest`, {
           method: 'POST',
           body: formData
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {
           throw new Error(data.message || `HTTP ${res.status}: Upload failed`);
@@ -1381,7 +2001,7 @@
         document.getElementById('resultDocId').innerText = data.documentId || '--';
         document.getElementById('resultChunkCount').innerText = data.chunkCount || '0';
 
-        // Add to history
+        // Add to per-user history
         const record = {
           fileName: state.selectedFile.name,
           documentId: data.documentId,
@@ -1390,7 +2010,7 @@
         };
         state.ingestedDocs.unshift(record);
         if (state.ingestedDocs.length > 10) state.ingestedDocs.pop();
-        localStorage.setItem('docintel_ingested', JSON.stringify(state.ingestedDocs));
+        persistUserLocalCaches();
         renderIngestedHistory();
 
         showToast(`Vectorized ${data.chunkCount} chunks successfully!`, 'success');
@@ -1399,7 +2019,7 @@
       } catch (err) {
         showToast(err.message, 'error');
       } finally {
-        btnUpload.disabled = false;
+        btnUpload.disabled = !state.selectedFile;
         spinner.classList.add('hidden');
         btnText.innerText = 'Upload & Vectorize';
       }
@@ -1417,7 +2037,7 @@
           <div>
             <div style="font-weight: 600; font-size: 0.825rem;">${escapeHtml(doc.fileName)}</div>
             <div style="font-size: 0.725rem; color: var(--text-dim); font-family: var(--font-mono);">
-              ID: ${escapeHtml(doc.documentId)} • ${doc.chunkCount} chunks • ${doc.timestamp}
+              ID: ${escapeHtml(doc.documentId)} • ${doc.chunkCount} chunks • ${escapeHtml(doc.timestamp)}
             </div>
           </div>
         </div>
@@ -1431,6 +2051,11 @@
     }
 
     async function askQuestion() {
+      if (!state.auth.user || !state.auth.idToken) {
+        openAuthGate();
+        return;
+      }
+
       const qInput = document.getElementById('questionInput');
       const question = qInput.value.trim();
       if (!question) {
@@ -1456,7 +2081,7 @@
 
       try {
         const start = performance.now();
-        const res = await fetch(`${state.apiBaseUrl}/api/ask`, {
+        const res = await authFetch(`${state.apiBaseUrl}/api/ask`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ question })
@@ -1465,7 +2090,7 @@
         const elapsed = Math.round(performance.now() - start);
         latencyLabel.innerText = `Duration: ${elapsed} ms`;
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           throw new Error(data.message || `HTTP ${res.status}: Query failed`);
         }
@@ -1493,7 +2118,7 @@
           sourcesGrid.innerHTML = '<div style="font-size: 0.8rem; color: var(--text-dim);">No specific source references matched.</div>';
         }
 
-        // Add to history
+        // Add to per-user history
         state.history.unshift({
           question,
           answer: data.answer,
@@ -1501,7 +2126,7 @@
           timestamp: new Date().toLocaleTimeString()
         });
         if (state.history.length > 8) state.history.pop();
-        localStorage.setItem('docintel_history', JSON.stringify(state.history));
+        persistUserLocalCaches();
         renderQueryHistory();
 
       } catch (err) {
@@ -1525,7 +2150,7 @@
         <div style="background-color: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); padding: 0.75rem;">
           <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600;">
             <span>Q: ${escapeHtml(item.question)}</span>
-            <span style="font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono);">${item.timestamp}</span>
+            <span style="font-size: 0.75rem; color: var(--text-dim); font-family: var(--font-mono);">${escapeHtml(item.timestamp)}</span>
           </div>
           <div style="font-size: 0.825rem; color: var(--text-muted); margin-top: 0.35rem; line-height: 1.4;">
             ${escapeHtml(item.answer?.slice(0, 160) || '')}${item.answer?.length > 160 ? '...' : ''}
@@ -1536,7 +2161,8 @@
 
     function clearHistory() {
       state.history = [];
-      localStorage.removeItem('docintel_history');
+      const historyKey = getUserStorageKey('docintel_history');
+      if (historyKey) localStorage.removeItem(historyKey);
       renderQueryHistory();
       showToast('Query history cleared', 'info');
     }
@@ -1559,6 +2185,18 @@
         methodEl.className = 'method-badge badge-get';
         methodEl.innerText = 'GET';
         urlEl.value = '/health/live';
+      } else if (type === 'getAuthConfig') {
+        methodEl.className = 'method-badge badge-get';
+        methodEl.innerText = 'GET';
+        urlEl.value = '/api/auth/config';
+      } else if (type === 'getAuthMe') {
+        methodEl.className = 'method-badge badge-get';
+        methodEl.innerText = 'GET';
+        urlEl.value = '/api/auth/me';
+      } else if (type === 'getDocuments') {
+        methodEl.className = 'method-badge badge-get';
+        methodEl.innerText = 'GET';
+        urlEl.value = '/api/documents';
       } else if (type === 'postIngest') {
         methodEl.className = 'method-badge badge-post';
         methodEl.innerText = 'POST';
@@ -1577,6 +2215,12 @@
       let path = document.getElementById('consoleUrl').value.trim();
       if (!path.startsWith('/')) path = '/' + path;
 
+      const attachToken = document.getElementById('consoleAttachToken')?.checked;
+      const headers = {};
+      if (attachToken && state.auth.idToken) {
+        headers['Authorization'] = `Bearer ${state.auth.idToken}`;
+      }
+
       const url = `${state.apiBaseUrl}${path}`;
       const output = document.getElementById('consoleOutput');
       const statusBadge = document.getElementById('consoleStatusBadge');
@@ -1593,7 +2237,7 @@
         let res;
 
         if (method === 'GET') {
-          res = await fetch(url);
+          res = await fetch(url, { headers });
         } else if (path.includes('/ingest')) {
           const fileInput = document.getElementById('consoleFileInput');
           if (!fileInput.files.length) {
@@ -1601,12 +2245,12 @@
           }
           const fd = new FormData();
           fd.append('file', fileInput.files[0]);
-          res = await fetch(url, { method: 'POST', body: fd });
+          res = await fetch(url, { method: 'POST', headers, body: fd });
         } else {
           const bodyJson = document.getElementById('consoleRequestBody').value;
           res = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { ...headers, 'Content-Type': 'application/json' },
             body: bodyJson
           });
         }
@@ -1681,9 +2325,10 @@
       }
     });
 
-    // Auto-check health on load
+    // Auto-check health & initialize Google auth on load
     window.addEventListener('DOMContentLoaded', () => {
       checkAllHealth();
+      initializeAuth();
     });
   </script>
 </body>

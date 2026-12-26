@@ -111,6 +111,7 @@ public sealed class ChromaVectorCollection(string name, HttpClient httpClient) :
             documents = recordList.Select(r => r.Text).ToArray(),
             metadatas = recordList.Select(r => new Dictionary<string, object>
             {
+                ["userId"] = r.UserId,
                 ["documentId"] = r.DocumentId,
                 ["fileName"] = r.FileName,
                 ["chunkIndex"] = r.ChunkIndex
@@ -156,11 +157,16 @@ public sealed class ChromaVectorCollection(string name, HttpClient httpClient) :
             _ => throw new NotSupportedException($"Vector type {typeof(TInput).Name} is not supported.")
         };
 
-        var queryPayload = new
+        var queryPayload = new Dictionary<string, object>
         {
-            query_embeddings = new[] { vectorArray },
-            n_results = top
+            ["query_embeddings"] = new[] { vectorArray },
+            ["n_results"] = top
         };
+
+        if (options?.Filter is not null)
+        {
+            queryPayload["where"] = ChromaFilterBuilder.BuildWhereFilter(options.Filter);
+        }
 
         var response = await httpClient.PostAsJsonAsync($"collections/{collectionId}/query", queryPayload, cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -186,6 +192,7 @@ public sealed class ChromaVectorCollection(string name, HttpClient httpClient) :
             {
                 Id = ids[i],
                 Text = doc ?? string.Empty,
+                UserId = meta?.GetValueOrDefault("userId")?.ToString() ?? string.Empty,
                 DocumentId = meta?.GetValueOrDefault("documentId")?.ToString() ?? string.Empty,
                 FileName = meta?.GetValueOrDefault("fileName")?.ToString() ?? string.Empty,
                 ChunkIndex = meta != null && meta.TryGetValue("chunkIndex", out var ci) && ci is JsonElement je && je.TryGetInt32(out var idx) ? idx : 0
@@ -261,4 +268,95 @@ public sealed class ChromaQueryResult
 
     [JsonPropertyName("distances")]
     public List<List<float>>? Distances { get; set; }
+}
+
+/// <summary>
+/// Translates supported <see cref="TextChunkRecord"/> LINQ filter expressions into ChromaDB <c>where</c> clauses.
+/// Throws <see cref="NotSupportedException"/> on unrecognized expressions so security filters never fail open.
+/// </summary>
+public static class ChromaFilterBuilder
+{
+    private static readonly Dictionary<string, string> MetadataFieldMap = new(StringComparer.Ordinal)
+    {
+        [nameof(TextChunkRecord.UserId)] = "userId",
+        [nameof(TextChunkRecord.DocumentId)] = "documentId",
+        [nameof(TextChunkRecord.FileName)] = "fileName",
+        [nameof(TextChunkRecord.ChunkIndex)] = "chunkIndex"
+    };
+
+    public static Dictionary<string, object> BuildWhereFilter(Expression<Func<TextChunkRecord, bool>> filter) =>
+        TranslateExpression(filter.Body, filter.Parameters[0]);
+
+    private static Dictionary<string, object> TranslateExpression(Expression expression, ParameterExpression parameter)
+    {
+        if (expression is BinaryExpression binary)
+        {
+            if (binary.NodeType == ExpressionType.AndAlso)
+            {
+                return new Dictionary<string, object>
+                {
+                    ["$and"] = new object[]
+                    {
+                        TranslateExpression(binary.Left, parameter),
+                        TranslateExpression(binary.Right, parameter)
+                    }
+                };
+            }
+
+            if (binary.NodeType == ExpressionType.Equal)
+            {
+                if (TryGetFieldName(binary.Left, parameter, out var leftField))
+                {
+                    var value = EvaluateValue(binary.Right);
+                    return new Dictionary<string, object>
+                    {
+                        [leftField] = new Dictionary<string, object> { ["$eq"] = value }
+                    };
+                }
+
+                if (TryGetFieldName(binary.Right, parameter, out var rightField))
+                {
+                    var value = EvaluateValue(binary.Left);
+                    return new Dictionary<string, object>
+                    {
+                        [rightField] = new Dictionary<string, object> { ["$eq"] = value }
+                    };
+                }
+            }
+        }
+
+        throw new NotSupportedException($"Unsupported ChromaDB filter expression: {expression}");
+    }
+
+    private static bool TryGetFieldName(Expression expression, ParameterExpression parameter, out string fieldName)
+    {
+        var unwrapped = UnwrapConvert(expression);
+        if (unwrapped is MemberExpression member &&
+            member.Expression == parameter &&
+            MetadataFieldMap.TryGetValue(member.Member.Name, out var mapped))
+        {
+            fieldName = mapped;
+            return true;
+        }
+
+        fieldName = string.Empty;
+        return false;
+    }
+
+    private static object EvaluateValue(Expression expression)
+    {
+        var unwrapped = UnwrapConvert(expression);
+        object? value = unwrapped switch
+        {
+            ConstantExpression constant => constant.Value,
+            _ => Expression.Lambda(unwrapped).Compile().DynamicInvoke()
+        };
+
+        return value ?? throw new NotSupportedException("ChromaDB equality filters do not support null values.");
+    }
+
+    private static Expression UnwrapConvert(Expression expression) =>
+        expression is UnaryExpression { NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked } unary
+            ? unary.Operand
+            : expression;
 }
